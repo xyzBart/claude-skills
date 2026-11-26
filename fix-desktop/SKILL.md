@@ -76,17 +76,22 @@ revert. The three `Desktop Action` entries (new window / new private window
 **To revert**: uncomment the `/snap/bin/firefox %u` line, comment out (or
 delete) the `~/progs` line.
 
-### New launchers: "Notes Any Quick" / "Notes IT" — open notes vaults in VSCodium, raising the right window from either icon or terminal
+### New launchers: "Notes Any Quick" / "Notes IT" / "Notes Main" / "Notes Angielski" — open notes vaults in VSCodium, raising the right window from either icon or terminal
 
-**Status**: permanent, added 2026-10-22.
+**Status**: permanent, added 2026-10-22 (any/IT), extended 2026-11-13 (Main, Angielski).
 **Files**: `~/.local/share/applications/notes-any-quick.desktop`,
-`~/.local/share/applications/notes-it.desktop`.
+`~/.local/share/applications/notes-it.desktop`,
+`~/.local/share/applications/notes-main.desktop`,
+`~/.local/share/applications/notes-angielski.desktop`.
 **Final working config**: each is a `Type=Application` launcher —
-`Exec=codium --ozone-platform=x11 <vault-path>` (`/home/uzer/notes/any` and
-`/home/uzer/notes/IT`), `Icon=vscodium`, `StartupNotify=false`, and a
-per-launcher dummy `StartupWMClass` (`notes-any-quick-codium-launcher` /
-`notes-it-codium-launcher`) that never matches a real window — see problem 2
-below for why. Both share the normal default VSCodium profile/singleton; no
+`Exec=codium --ozone-platform=x11 <vault-path>` (`/home/uzer/notes/any`,
+`/home/uzer/notes/IT`, `/home/uzer/notes/Main`, `/home/uzer/notes/Angielski`),
+`Icon=vscodium`, `StartupNotify=false`, and a per-launcher dummy
+`StartupWMClass` (`notes-any-quick-codium-launcher` /
+`notes-it-codium-launcher` / `notes-main-codium-launcher` /
+`notes-angielski-codium-launcher`) that never matches a real window — see
+problem 2 below for why. All share the normal default VSCodium
+profile/singleton; no
 `--user-data-dir` needed. Ran `update-desktop-database
 ~/.local/share/applications/` after any edit.
 
