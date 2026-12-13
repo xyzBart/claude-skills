@@ -48,9 +48,13 @@ Then read `${TMPFILE}.txt` with the Read tool.
 
 ### 3. Clean up temp files
 
-```bash
-rm -f "$TMPFILE" "${TMPFILE}".*.vtt "${TMPFILE}.txt"
-```
+**Do NOT delete the transcript.** The user often asks follow-up questions
+about the video after the summary, and you'll want the transcript as context.
+Leave the files in place — they live in `/tmp` and get auto-cleaned by the
+system anyway. Only delete them if the user explicitly asks you to clean up.
+
+(If you want to reclaim just the intermediate VTT and keep the readable text,
+you may `rm -f "${TMPFILE}".*.vtt` but keep `${TMPFILE}.txt` and `$TMPFILE`.)
 
 ### 4. Summarize
 
