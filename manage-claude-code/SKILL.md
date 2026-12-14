@@ -16,16 +16,23 @@ skill is the authoritative reference — use it when editing hooks or permission
 
 ### TTS — read responses aloud (Piper)
 
-Spoken output via Piper (`en_US-lessac-medium`) → `aplay`. Three behaviors, all in
+Spoken output via Piper → `aplay`. Voices installed in `~/.local/share/piper/`:
+`en_US-lessac-medium` (English) and `pl_PL-gosia-medium` (Polish). Behaviors, all in
 `~/.claude/settings.json`:
 
-- **Persistent read-aloud** — say `tts on` in a prompt to speak every response from then
-  on; `tts off` to stop. Flag file: `/tmp/claude_tts_always` (persists across sessions
-  until turned off or `/tmp` clears on reboot).
+- **Persistent read-aloud + language** — say `tts on` (English) or `tts pl` (Polish) in a
+  prompt to speak every response from then on; `tts off` to stop. The flag file
+  `/tmp/claude_tts_always` holds the **chosen model name** (presence = on, contents = voice);
+  the `Stop` hook reads it. Lives in `/tmp` (survives sessions, cleared on reboot) — not
+  made reboot-persistent on purpose.
 - **One-shot** — include `notify me` in a prompt to speak just that one response. Flag:
-  `/tmp/claude_notify_once` (read once, then deleted).
+  `/tmp/claude_notify_once` (read once, then deleted). Defaults to English.
 - **Permission dialogs** — `PermissionRequest` hook runs `~/.claude/scripts/permission_tts.py`,
   speaking when a confirmation dialog appears. Log: `/tmp/claude_perm_tts.log`.
+
+Also: `Stop` strips markdown (`*`, backticks, `#`, bullets, link URLs) before synthesis so
+Piper doesn't voice markup; `UserPromptSubmit` flushes in-flight audio so a new prompt stops
+the previous reply (uses `[p]iper`-style bracket patterns to avoid pkill self-match).
 
 Phrase matching is plain case-insensitive substring. Full hook JSON, Piper prerequisites,
 and reboot-proofing notes:
