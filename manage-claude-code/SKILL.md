@@ -31,6 +31,10 @@ Phrase matching is plain case-insensitive substring. Full hook JSON, Piper prere
 and reboot-proofing notes:
 → `~/notes/IT/AI/Claude.md` (vault: IT → xyzBart/obsi-it)
 
+**In progress / paused:** streaming TTS (read aloud *while* the reply prints, via the
+`MessageDisplay` hook). Blocked on Piper's per-chunk cold-start; viable path is a
+warm-Piper daemon + thin hook shim. Full findings & to-do → [tts-streaming-todo.md](tts-streaming-todo.md).
+
 ## Adding new customizations
 
 1. Read the relevant file in `~/.claude/` first; merge, never replace arrays.
