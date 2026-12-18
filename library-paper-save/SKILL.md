@@ -2,7 +2,7 @@
 name: library-paper-save
 description: File a downloaded scientific paper PDF into the personal paper library, renamed to the standard pattern and with corrected PDF metadata. Use when asked to save/file/sort a paper (artykuł/publikację) into the library, "add this paper to my library", or after downloading a paper that should be archived.
 version: 1.0.0
-allowed-tools: Bash, Read, AskUserQuestion
+allowed-tools: Bash, Read, AskUserQuestion, WebFetch, WebSearch
 ---
 
 # Save a paper to the library
@@ -25,11 +25,51 @@ renames it to the standard pattern, and fixes its PDF metadata.
 Run `ls -1 ~/library/papers/` (and one level deeper for a chosen category) to see
 the current categories before deciding.
 
+## Acquiring the PDF (when only a URL/DOI is given)
+
+If the user gives a link/DOI rather than an already-downloaded file, get the PDF
+**via the browser (Claude in Chrome) — this is the preferred method**, because it
+transparently passes CAPTCHAs / Cloudflare bot checks that block `curl`/`wget` and
+even in-page `fetch` (publisher sites like `gut.bmj.com`, and `pmc.ncbi.nlm.nih.gov`
+serve the PDF only to a real top-level navigation).
+
+Prereq (one-time, already done on this machine): Brave →
+`brave://settings/downloads` → **"Ask where to save each file before downloading"
+= OFF**, so downloads auto-save to `~/Downloads` with no dialog.
+
+1. **Resolve an open-access PDF URL** from the DOI/landing URL. Prefer an OA copy:
+   - `https://api.unpaywall.org/v2/<DOI>?email=bpfm1cloud1@fastmail.com` (read
+     `oa_locations[].url_for_pdf`), and/or Europe PMC
+     (`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:<DOI>&resultType=core&format=json`
+     → `PMC<id>` → PMC PDF `https://pmc.ncbi.nlm.nih.gov/articles/PMC<id>/pdf/`).
+   - Non-Cloudflare OA hosts (arXiv, institutional repos like DiVA) may download
+     fine with plain `curl` — fine to try, but the browser path always works.
+2. **Load the tools** (if deferred): one ToolSearch call for
+   `mcp__claude-in-chrome__tabs_context_mcp,navigate,computer,javascript_tool`.
+   `tabs_context_mcp(createIfEmpty:true)` to get a tab id.
+3. **Navigate** the tab to the PDF URL (a real top-level nav clears the challenge),
+   then `screenshot` to confirm the actual paper loaded (not a captcha page).
+4. **Capture bytes + trigger an auto-save download** with `javascript_tool`
+   (do NOT return the base64 to the model — the tool blocks base64 output, and it
+   is unnecessary):
+   ```js
+   const r = await fetch(location.href, {credentials:'include'});
+   const buf = new Uint8Array(await r.arrayBuffer());        // real PDF now (nav cleared CF)
+   const blob = new Blob([buf], {type:'application/pdf'});
+   const a = document.createElement('a');
+   a.href = URL.createObjectURL(blob); a.download = 'paper.pdf';
+   document.body.appendChild(a); a.click();
+   ({bytes: buf.length, head: String.fromCharCode(...buf.slice(0,5))});  // expect %PDF-
+   ```
+   The file lands in `~/Downloads` with no dialog. Then proceed to the workflow
+   below with `$SRC` = that file. (Delete the Downloads copy after filing.)
+
 ## Workflow
 
 1. **Locate the source PDF.** Default to the most recent PDF in `~/Downloads`
    unless the user gives a path. Confirm it is a real PDF: `file "$SRC"` must say
-   `PDF document` (not HTML/XML — that means a failed/blocked download).
+   `PDF document` (not HTML/XML — that means a failed/blocked download; use the
+   browser acquisition method above).
 
 2. **Identify the paper.** Read its metadata and, if needed, the first page to get:
    - full **title**
@@ -104,5 +144,6 @@ the current categories before deciding.
 
 - Only the PDF Info `Keywords`/XMP fields are "tags"; this library does not use
   filesystem/desktop xattr tags.
-- If the download produced HTML instead of a PDF (publisher Cloudflare wall), it
-  needs re-downloading via the browser first — that is out of scope for this skill.
+- If a download produced HTML instead of a PDF (publisher Cloudflare wall),
+  re-acquire it with the browser method in **Acquiring the PDF** above — the
+  preferred path that bypasses CAPTCHAs / Cloudflare checks.
