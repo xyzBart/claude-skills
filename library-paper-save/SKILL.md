@@ -1,7 +1,7 @@
 ---
 name: library-paper-save
 description: File a downloaded scientific paper PDF into the personal paper library, renamed to the standard pattern and with corrected PDF metadata. Use when asked to save/file/sort a paper (artykuł/publikację) into the library, "add this paper to my library", or after downloading a paper that should be archived.
-version: 1.0.0
+version: 1.1.0
 allowed-tools: Bash, Read, AskUserQuestion, WebFetch, WebSearch
 ---
 
@@ -75,13 +75,31 @@ Prereq (one-time, already done on this machine): Brave →
    - full **title**
    - **authors** (full list, in order, with correct diacritics)
    - **year** and **publication date** (issue date; note online-first date if different)
-   - DOI if available
+   - **DOI** — always record one (see below); it is a required metadata field
    ```bash
    pdfinfo "$SRC"
    pdftotext -f 1 -l 1 "$SRC" - | head -40
    ```
    If the embedded metadata is a typesetting artifact (e.g. `gutjnl195370 1331..1339`),
    get the real title/authors from the first page or a quick web lookup of the DOI.
+
+   **Resolve + verify the DOI.** Grab it from the first page / embedded metadata if
+   present, otherwise look it up by title. Then confirm it actually resolves before
+   writing it — never embed a guessed DOI:
+   - Crossref: `curl -s -A 'mailto:bpfm1cloud1@fastmail.com' https://api.crossref.org/works/<DOI>`
+     (HTTP 200 = exists), or search by title with
+     `.../works?query.bibliographic=<url-encoded title>&rows=3` and match title+year.
+   - Publisher-ID DOIs are deterministic and reliable once the pattern is known:
+     MDPI `10.3390/<journal><vol><issue><id>` (e.g. `nu11051004`), Hindawi
+     `10.1155/<year>/<articleID>`, WJG/Baishideng `10.3748/wjg.v<vol>.i<issue>.<page>`
+     and `10.4292/wjgpt.v<vol>.i<issue>.<page>`, ACG abstracts
+     `10.14309/00000434-<YYYYMM0010NN>-00<abstract#>`.
+   - If Crossref 404s (poorly-indexed journals, e.g. Histology & Histopathology
+     `10.14670/HH-...`), verify via the `doi.org` redirect target instead:
+     `curl -s -o /dev/null -w '%{redirect_url}' https://doi.org/<DOI>` should land on
+     the correct article (e.g. the right start-page number).
+   - Genuine edge case: some old conference abstracts truly have no DOI — only then
+     skip the DOI field, and say so in the report.
 
 3. **Pick the category.**
    - Choose the best-fitting existing directory under `~/library/papers/`.
@@ -112,10 +130,10 @@ Prereq (one-time, already done on this machine): Brave →
    Use `-i` (never clobber an existing file silently); if it exists, tell the user.
 
 6. **Always fix the PDF metadata** with exiftool — set the human title, the full
-   author list (keep diacritics here, UTF-8), the publication date, and keywords.
-   Leave `PDF:Creator`/`PDF:Producer` (the authoring application) and the internal
-   `CreationDate`/`ModDate` alone — those record how the file was produced, not the
-   article's publication.
+   author list (keep diacritics here, UTF-8), the publication date, the DOI, and
+   keywords. Leave `PDF:Creator`/`PDF:Producer` (the authoring application) and the
+   internal `CreationDate`/`ModDate` alone — those record how the file was produced,
+   not the article's publication.
    ```bash
    F=~/library/papers/<category>/<newname>.pdf
    TITLE="<full human title>"
@@ -129,13 +147,17 @@ Prereq (one-time, already done on this machine): Brave →
      -XMP-dc:Creator+="<Author2>" \
      -XMP-dc:Creator+="<...>" \
      -XMP-dc:Date="<YYYY-MM>" \
+     -XMP-prism:DOI="<DOI>" \
      -Keywords="<comma-separated topic keywords + journal citation>" \
      "$F"
    ```
    - `-XMP-dc:Date` is the publication date (use issue month, `YYYY-MM`).
+   - `-XMP-prism:DOI` is the verified DOI from step 2 (bare, no `doi:`/`https://`
+     prefix). This is the canonical DOI field for scholarly PDFs; set it on every
+     file (omit only for the rare abstract with genuinely no DOI).
    - Repeat `-XMP-dc:Creator+=` once per author, in order; the first uses `=`,
      the rest use `+=`, so the list has no empty leading entry.
-   - Verify: `exiftool -Title -Author -XMP-dc:Creator -XMP-dc:Date -Keywords "$F"`.
+   - Verify: `exiftool -Title -Author -XMP-dc:Creator -XMP-dc:Date -XMP-prism:DOI -Keywords "$F"`.
 
 7. **Report** the final path, filename, chosen category, and the corrected
    title/authors/date.
