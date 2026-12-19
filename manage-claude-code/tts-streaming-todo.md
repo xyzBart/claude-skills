@@ -93,7 +93,7 @@ Two build options:
 - [ ] Keep `Stop` read as fallback; ensure the two don't double-speak.
 - [ ] Decide fate of unused `~/.claude/scripts/tts_stream.sh` (flock queue) — delete or repurpose.
 - [ ] Remove the now-stale `pkill -f tts_stream.sh` from the UserPromptSubmit flush once streaming is finalized.
-- [ ] Update main note `~/notes/IT/AI/Claude.md` + `SKILL.md` with the final design.
+- [ ] Update main note `~/notes/IT/AI/Anthropic/ClaudeCode.md` + `SKILL.md` with the final design.
 
 ## Artifacts
 - Cold-start demo: `~/.claude/scripts/tts_coldstart_demo.sh` *(if moved from scratchpad; else regenerate — plays 4 sentences chunked vs single-launch with timings)*.

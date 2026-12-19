@@ -36,7 +36,7 @@ the previous reply (uses `[p]iper`-style bracket patterns to avoid pkill self-ma
 
 Phrase matching is plain case-insensitive substring. Full hook JSON, Piper prerequisites,
 and reboot-proofing notes:
-→ `~/notes/IT/AI/Claude.md` (vault: IT → xyzBart/obsi-it)
+→ `~/notes/IT/AI/Anthropic/ClaudeCode.md` (vault: IT → xyzBart/obsi-it)
 
 **In progress / paused:** streaming TTS (read aloud *while* the reply prints, via the
 `MessageDisplay` hook). Blocked on Piper's per-chunk cold-start; viable path is a
@@ -46,4 +46,4 @@ warm-Piper daemon + thin hook shim. Full findings & to-do → [tts-streaming-tod
 
 1. Read the relevant file in `~/.claude/` first; merge, never replace arrays.
 2. For hooks/permissions, follow the `update-config` skill (verify with pipe-tests + `jq -e`).
-3. Document anything non-obvious in `~/notes/IT/AI/Claude.md` and mirror a short entry here.
+3. Document anything non-obvious in `~/notes/IT/AI/Anthropic/ClaudeCode.md` and mirror a short entry here.
