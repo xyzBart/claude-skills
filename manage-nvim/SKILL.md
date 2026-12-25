@@ -1,0 +1,112 @@
+---
+name: manage-nvim
+description: Use when inspecting, changing, or documenting the Neovim setup on uzer-Latitude-5420 — a near-stock LazyVim config used mainly for markdown note-taking. Covers how nvim is installed (AppImage), the config repo layout, what deviates from the stock LazyVim starter, and a running log of config changes. Check here before re-deriving the install source, config structure, or markdown/linting tweaks from scratch.
+version: 1.0.0
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep
+---
+
+# Manage Neovim (LazyVim) on uzer-Latitude-5420
+
+Near-stock **LazyVim**, customized into a **markdown note-taking** setup.
+
+## Install
+
+- Binary: `/home/uzer/.local/bin/nvim` — a single ~11 MB file, **not** apt/snap,
+  **not** a symlink. It is the official Neovim **AppImage** (ELF with `AI\x02`
+  magic at offset 8; at runtime `$VIMRUNTIME` resolves under `/tmp/.mount_nvim*`).
+- Current version: **NVIM v0.12.2** (as of this writing).
+- **To update**: download the newer `nvim-linux-x86_64.appimage` from the Neovim
+  GitHub releases and overwrite that one file (`chmod +x` it).
+- Plugin/runtime state: `~/.local/share/nvim/` (`lazy`, `mason`, `site`).
+
+## Config repo
+
+- Path: `~/.config/nvim/` — **its own git repo**, remote
+  `github.com/xyzBart/nvim-config.git`, branch `master`.
+- Not auto-committed. Commit/push explicitly after changes.
+- It's the LazyVim starter: `init.lua` → `require("config.lazy")`, plus
+  `lua/config/{lazy,options,keymaps,autocmds}.lua` and `lua/plugins/*.lua`.
+
+### What's stock (left untouched — don't bother diffing these)
+
+`init.lua`, `lua/config/options.lua`, `lua/config/keymaps.lua`,
+`lua/config/lazy.lua`, `lua/plugins/example.lua` (the disabled
+`if true then return {} end` example), `.neoconf.json`.
+
+### What's customized (deviations from the stock starter)
+
+1. **Extras enabled** (`lazyvim.json`, default starter enables none):
+   - `lazyvim.plugins.extras.lang.markdown` — markdown pack; pulls in
+     markdownlint-cli2, marksman, render-markdown.nvim, markdown-toc, prettier.
+   - `lazyvim.plugins.extras.editor.aerial` — code-outline sidebar.
+2. **`lua/config/autocmds.lua`** — auto-opens the Aerial outline on markdown
+   files (`AerialOpen!` on `FileType markdown`).
+3. **`lua/plugins/render-markdown.lua`** — overrides render-markdown.nvim heading
+   icons (custom nerd-font glyphs).
+4. **`lua/plugins/markdownlint.lua` + `markdownlint.yaml`** — disables the
+   markdownlint MD013 line-length rule (see log below).
+
+## How the markdown linting works (important gotcha)
+
+- Diagnostics like `error MD013/line-length Line length [Expected: 80; Actual: N]`
+  come from **markdownlint-cli2**, run by **nvim-lint** (not the LSP), per the
+  LazyVim markdown extra: `linters_by_ft = { markdown = { "markdownlint-cli2" } }`.
+- nvim-lint runs it over **stdin** (`markdownlint-cli2 -`), so cli2 **cannot**
+  discover any per-directory `.markdownlint.*` config — there is no file dir to
+  search. Dropping a config in `~` or a project dir does **nothing** for nvim.
+  (cli2 also only reads dir config from its CWD, never walking up to parents.)
+- The working fix is to make nvim-lint pass `--config <path>` explicitly. We keep
+  that config **inside the nvim repo** so the whole fix is self-contained and
+  versioned.
+
+Current `lua/plugins/markdownlint.lua`:
+
+```lua
+return {
+  {
+    "mfussenegger/nvim-lint",
+    opts = function(_, opts)
+      require("lint").linters["markdownlint-cli2"].args = {
+        "--config",
+        vim.fn.stdpath("config") .. "/markdownlint.yaml",
+        "-",
+      }
+      return opts
+    end,
+  },
+}
+```
+
+And `~/.config/nvim/markdownlint.yaml` holds `MD013: false`. To change the limit
+instead of disabling, use `MD013: { line_length: 120 }`.
+
+### Verify a linting change end-to-end
+
+```bash
+# how nvim-lint actually calls it (stdin). Expect 0 MD013 hits:
+~/.local/share/nvim/mason/bin/markdownlint-cli2 \
+  --config ~/.config/nvim/markdownlint.yaml - < some_file.md 2>&1 | grep -c MD013
+
+# confirm nvim applies the args:
+cd ~/some/dir && nvim --headless \
+  -c 'lua vim.defer_fn(function() print(vim.inspect(require("lint").linters["markdownlint-cli2"].args)) vim.cmd("qa!") end, 500)' 2>&1 | tail
+```
+
+To see a change in an already-open buffer: `:w` or `:lua require("lint").try_lint()`.
+
+## Commit/push
+
+```bash
+cd ~/.config/nvim
+git add -A && git commit -m "<what changed>" && git push origin HEAD
+```
+
+## Change log
+
+- **2026-12-25** — Disabled markdownlint `MD013` (line-length). Added
+  `markdownlint.yaml` (`MD013: false`) and `lua/plugins/markdownlint.lua`
+  (points nvim-lint's markdownlint-cli2 at that repo-local config via `--config`,
+  since stdin-mode cli2 can't auto-discover config). Committed `afffa2b`, pushed
+  to `xyzBart/nvim-config`. Pre-existing customizations before this (part of the
+  "Initial config" commit): markdown + aerial extras, markdown→Aerial autocmd,
+  render-markdown heading-icon override.
