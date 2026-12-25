@@ -104,7 +104,15 @@ green, flash.locked=1) and **not rootable in practice** — Xiaomi gives no
 official unlock for Redmi A-series Unisoc phones, and Unisoc custom-dev support
 is thin. Use non-root ADB debloat (`pm disable-user` / `pm uninstall --user 0`).
 
-### 2026-12-25 — Debloat (uninstall for user 0)
+### 2026-12-25 — Debloat round 2 (uninstall for user 0)
+
+Removed per user pick: `com.google.android.safetycore`, `com.xiaomi.scanner`,
+`com.miui.qr`, `com.miui.theme.lite`, and the **Facebook stubs**
+`com.facebook.appmanager/.services/.system` (no shared uid with Messenger;
+`com.facebook.orca` stays installed + working). Offered + declined: the
+"Google apps you skip" set (Gmail/News/One/Files/Google Go/Wellbeing/Safety).
+
+### 2026-12-25 — Debloat round 1 (uninstall for user 0)
 
 Removed 8 Xiaomi apps per user pick (reversible: `cmd package install-existing <pkg>`):
 ```
