@@ -104,6 +104,17 @@ green, flash.locked=1) and **not rootable in practice** — Xiaomi gives no
 official unlock for Redmi A-series Unisoc phones, and Unisoc custom-dev support
 is thin. Use non-root ADB debloat (`pm disable-user` / `pm uninstall --user 0`).
 
+### 2026-12-25 — Fix Lawnchair drawer after beta auto-update
+
+After `app.lawnchair.play` auto-updated to **16 Beta 1** (14:09), the app drawer
+went transparent and its top search bar disappeared. Beta update **reset two
+prefs** (not caused by debloat). Fixed via Lawnchair Settings (driven over ADB):
+- **App drawer → Style → Background opacity** had reset to 50% → set to **100%**.
+- **App drawer → Search bar settings → (App drawer tab) → Show search bar** was
+  **off** → turned **on**. (Search algorithm = "Global search (on-device)", so it
+  does not depend on the removed Google search apps.)
+Lawnchair settings activity: `app.lawnchair.play/app.lawnchair.ui.preferences.PreferenceActivity`.
+
 ### 2026-12-25 — Debloat round 3: trim Google apps (uninstall for user 0)
 
 User wanted only Maps, Gmail, YouTube + Chrome kept from Google. Default
