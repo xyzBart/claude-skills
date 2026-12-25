@@ -98,6 +98,28 @@ Running record of changes made on this phone, so work can continue across
 sessions (especially since it keeps losing its pairing). Add new entries at the
 top.
 
+**Device facts:** Android 15, build `A15.0.13.0.VGWEUXM` (Global), SoC Unisoc
+`UMS9230E` / platform `ums9230` (T7250). **Bootloader LOCKED** (verifiedboot
+green, flash.locked=1) and **not rootable in practice** — Xiaomi gives no
+official unlock for Redmi A-series Unisoc phones, and Unisoc custom-dev support
+is thin. Use non-root ADB debloat (`pm disable-user` / `pm uninstall --user 0`).
+
+### 2026-12-25 — Debloat (uninstall for user 0)
+
+Removed 8 Xiaomi apps per user pick (reversible: `cmd package install-existing <pkg>`):
+```
+com.miui.analytics.go  com.mi.globalminusscreen  com.miui.player
+com.miui.videoplayer   com.xiaomi.midrop         com.xiaomi.glgm
+com.miui.cleaner.go    com.miui.bugreport
+```
+**Left alone (platform/radio/factory — do NOT remove):** all `com.sprd.*`,
+`com.spreadtrum.*` (incl. `.ims`=VoLTE, `.sgps`=GPS), `com.unisoc.*`,
+`com.huaqin.*`, `com.miui.global.packageinstaller`, biometric
+(`com.tencent.soter.soterserver`, `org.ifaa.aidl.manager`). **Not removed this
+round** (offered, declined): Facebook stubs (`com.facebook.appmanager/.services/
+.system`), `com.go.browser`, `com.gogo.launcher` (active launcher — has Lawnchair
+as alt but risky).
+
 ### 2026-12-25 — Disable all auto-updates
 
 **Goal:** stop apps auto-updating. User believed Play auto-update was already
