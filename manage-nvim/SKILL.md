@@ -45,6 +45,12 @@ Near-stock **LazyVim**, customized into a **markdown note-taking** setup.
    icons (custom nerd-font glyphs).
 4. **`lua/plugins/markdownlint.lua` + `markdownlint.yaml`** — disables the
    markdownlint MD013 line-length rule (see log below).
+5. **`lua/plugins/no-neck-pain.lua`** — no-neck-pain.nvim, auto-enabled per tab
+   for markdown, centers text in a `width = 100` column (symmetric left/right
+   padding via empty side buffers), Aerial-aware. Toggle: `<leader>np`. Tune the
+   margin by changing `width`. Auto-enable uses a `vim.t.nnp_done` tab-local flag
+   so reopening markdown buffers in the same tab doesn't re-toggle it off. Note:
+   no-neck-pain is **tab-scoped**, not buffer-scoped.
 
 ## How the markdown linting works (important gotcha)
 
@@ -103,6 +109,9 @@ git add -A && git commit -m "<what changed>" && git push origin HEAD
 
 ## Change log
 
+- **2026-12-25** — Added `no-neck-pain.nvim` (v3.0.8) for left/right markdown
+  padding: `lua/plugins/no-neck-pain.lua`, auto-on for markdown (per-tab,
+  `width = 100`), `<leader>np` toggle, Aerial integration. Committed `9ce9467`.
 - **2026-12-25** — Disabled markdownlint `MD013` (line-length). Added
   `markdownlint.yaml` (`MD013: false`) and `lua/plugins/markdownlint.lua`
   (points nvim-lint's markdownlint-cli2 at that repo-local config via `--config`,
