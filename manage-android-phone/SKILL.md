@@ -117,7 +117,11 @@ apps.subscriptions.red  apps.tachyon  apps.wellbeing
 apps.youtube.music  calendar    videos
 ```
 (all prefixed `com.google.android.`). **Kept:** maps, gm, youtube, +
-`com.android.chrome`. **Did NOT touch Google framework** (gms, gsf, webview,
+`com.android.chrome`. Also later removed two orphan RRO overlays left behind by
+round 1 (`com.miui.player.overlay`, `com.miui.videoplayer.overlay`). All debloat
++ auto-update changes **verified to survive a reboot**. (Reboot also made the
+phone noticeably faster to boot; pairing happened to survive this reboot and a
+direct `adb connect` to the new debug port worked without re-pairing.) **Did NOT touch Google framework** (gms, gsf, webview,
 inputmethod.latin=Gboard, tts, packageinstaller, permissioncontroller,
 providers.media.module, networkstack*, cellbroadcast*, photopicker, go.documentsui,
 appsearch, talkback, feedback, restore, all overlays/mainline modules).
