@@ -1,7 +1,7 @@
 ---
 name: manage-android-phone
-description: Use when connecting to, or running ADB commands against, any of the user's Android phones over WiFi (wireless ADB / Android 11+ Wireless Debugging) from the Ubuntu laptop. Holds the registry of known devices (IPs, model, pairing state) and the connect workflow. Covers the Samsung Galaxy (192.168.1.22) and Redmi A5 (192.168.1.20). Use when asked to "connect to my phone / Samsung / Redmi", get an adb shell, push/pull files, or manage settings on a phone.
-version: 1.0.0
+description: Use when connecting to, or running ADB commands against, any of the user's Android phones over WiFi (wireless ADB / Android 11+ Wireless Debugging) from the Ubuntu laptop. Holds the registry of known devices (IPs, model, pairing state), the connect workflow, and a per-phone operations log. Covers the Samsung Galaxy (192.168.1.22) and Redmi A5 (192.168.1.20 or .5, often needs re-pair via screenshots). Use when asked to "connect to my phone / Samsung / Redmi", get an adb shell, push/pull files, or manage settings on a phone.
+version: 1.1.0
 allowed-tools: Bash, Read, Edit
 ---
 
@@ -20,11 +20,20 @@ There is also a per-project copy of the Samsung notes at
 | Phone        | IP             | Model code   | ADB serial / GUID                 | Pairing | Notes |
 |--------------|----------------|--------------|-----------------------------------|---------|-------|
 | Samsung Galaxy | `192.168.1.22` | RF8M92F186R (serial) | `adb-RF8M92F186R-zZ81nD`   | done    | Debug port usually in `37000-37100`. See auto_time fix below. |
-| Redmi A5     | `192.168.1.20` | `25028RN03Y` | `adb-863d005830483132385113b98e228c-3ZHMew` | done | Debug port seen at `40387`; scan `30000-45000`. |
+| Redmi A5     | `192.168.1.20` **or** `192.168.1.5` (DHCP, varies) | `25028RN03Y` | `adb-863d005830483132385113b98e228c-3ZHMew` | **unreliable — keeps dropping, usually needs re-pair** | Debug port seen at `40387`, `44303`; scan `30000-45000`. **Loses pairing often → use screenshots, see below.** Try both IPs. |
 
 Both phones are **already paired** — you only ever need to rediscover the
 current debug port and `adb connect`. Re-pair only if connect fails with an
 auth error (see "Re-pairing" below).
+
+> **Redmi A5 exception:** this phone keeps **losing its debugging pairing**
+> (and its DHCP IP drifts between `192.168.1.20` and `192.168.1.5`). In most
+> sessions you will need to **re-pair**, not just reconnect. Do **not** blindly
+> port-scan — the user drops fresh screenshots of the Wireless Debugging
+> screen in `~/syncdevices/RedmiA5/Screenshots/`. Read the two latest first:
+> the main screen shows `IP:debug-port`, the "Pair with device" dialog shows
+> the 6-digit code + `IP:pairing-port`. Use those to `adb pair` then
+> `adb connect` directly (instant, no scan). See "Re-pairing" below.
 
 ## How wireless debugging works (Android 11+)
 
@@ -63,13 +72,16 @@ The scan default range is `30000-45000`. Narrow it for speed with extra args:
 1. On the phone: **Settings → Developer options → Wireless debugging →
    Pair device with pairing code**.
 2. The dialog shows a 6-digit code and an `IP:pairing-port`. A screenshot of
-   this dialog may be dropped in the phone's Screenshots sync folder, e.g.
-   `~/syncdevices/RedmiA5/Screenshots/` — read the latest to get the values.
-3. Pair:
+   this dialog (and of the main Wireless Debugging screen, which shows
+   `IP:debug-port`) is usually dropped in the phone's Screenshots sync folder,
+   e.g. `~/syncdevices/RedmiA5/Screenshots/` — **read the two latest** to get
+   the pairing code, pairing port **and** debug port. Note the IP may be `.5`
+   not `.20`.
+3. Pair, then connect straight to the debug port from the screenshot (no scan):
    ```bash
-   adb pair 192.168.1.20:<pairing-port> <6-digit-code>
+   adb pair <ip>:<pairing-port> <6-digit-code>
+   adb connect <ip>:<debug-port>
    ```
-4. Then run `connect-phone.sh` as above.
 
 ## Known issues / fixes
 
@@ -79,6 +91,52 @@ The scan default range is `30000-45000`. Narrow it for speed with extra args:
   ```bash
   adb -s 192.168.1.22:<port> shell settings put global auto_time 1
   ```
+
+## Operations log — Redmi A5 (`25028RN03Y`)
+
+Running record of changes made on this phone, so work can continue across
+sessions (especially since it keeps losing its pairing). Add new entries at the
+top.
+
+### 2026-12-25 — Disable all auto-updates
+
+**Goal:** stop apps auto-updating. User believed Play auto-update was already
+off; investigation showed it was **not** — two independent updaters were active.
+
+**1. Google Play Store** — `com.android.vending` had auto-updated ~39 apps
+across Dec 2026 (found via `dumpsys package | grep lastUpdateTime` + matching
+installer with `pm list packages -i`). Cause: Play → profile avatar → Settings →
+**Network preferences → Auto-update apps** was set to *"Update with limited
+amount of mobile data"*. **Changed to "Don't auto-update apps"** (via UI, driven
+with `input tap` + `screencap` — no root, finsky.xml not readable). ✅ confirmed
+on screen.
+
+**2. Xiaomi system updater** — `com.xiaomi.discover` silently updated 4 MIUI
+apps the same day. GetApps had never been opened/agreed, so there was no in-app
+toggle governing it. Per user choice, **disabled 4 packages via ADB** (all
+confirmed `disabled-user`):
+
+```bash
+S=<ip>:<port>
+for p in com.xiaomi.discover com.xiaomi.mipicks com.miui.msa.global com.miui.android.fashiongallery; do
+  adb -s $S shell pm disable-user --user 0 "$p"; done
+# verify:  adb -s $S shell pm list packages -d | grep -iE "discover|mipicks|msa.global|fashiongallery"
+```
+
+- `com.xiaomi.discover` = the updater · `com.xiaomi.mipicks` = GetApps store ·
+  `com.miui.msa.global` = ad framework · `com.miui.android.fashiongallery` =
+  lock-screen wallpaper-carousel ads.
+
+**Revert any of these:** `adb -s $S shell pm enable <package>`.
+
+**If updates recur anyway (verify next session):** re-check
+`dumpsys package <pkg> | grep lastUpdateTime` for dates *after* 2026-12-25.
+- If a Play app updated → the Play toggle got reset (known to reset on Play
+  Store self-update / account re-sync); re-apply step 1, and consider also
+  disabling per-app auto-update on the specific apps.
+- If a Xiaomi app updated → the `disable-user` didn't stick (possible on a MIUI
+  OTA); re-apply step 2. GetApps-terms route is the fallback (opts into Xiaomi
+  data collection) — only if ADB disable keeps failing.
 
 ## Adding a new phone
 
