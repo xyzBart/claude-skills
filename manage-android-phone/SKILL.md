@@ -104,6 +104,24 @@ green, flash.locked=1) and **not rootable in practice** — Xiaomi gives no
 official unlock for Redmi A-series Unisoc phones, and Unisoc custom-dev support
 is thin. Use non-root ADB debloat (`pm disable-user` / `pm uninstall --user 0`).
 
+### 2026-12-25 — Debloat round 3: trim Google apps (uninstall for user 0)
+
+User wanted only Maps, Gmail, YouTube + Chrome kept from Google. Default
+browser is actually **Firefox** (`org.mozilla.firefox`); default SMS = Fossify
+Messages; default launcher = Lawnchair — all verified via `cmd role
+get-role-holders` before removing. Removed 14:
+```
+apps.assistant  apps.docs       apps.magazines  apps.messaging
+apps.nbu.files  apps.photosgo   apps.safetyhub  apps.searchlite
+apps.subscriptions.red  apps.tachyon  apps.wellbeing
+apps.youtube.music  calendar    videos
+```
+(all prefixed `com.google.android.`). **Kept:** maps, gm, youtube, +
+`com.android.chrome`. **Did NOT touch Google framework** (gms, gsf, webview,
+inputmethod.latin=Gboard, tts, packageinstaller, permissioncontroller,
+providers.media.module, networkstack*, cellbroadcast*, photopicker, go.documentsui,
+appsearch, talkback, feedback, restore, all overlays/mainline modules).
+
 ### 2026-12-25 — Debloat round 2 (uninstall for user 0)
 
 Removed per user pick: `com.google.android.safetycore`, `com.xiaomi.scanner`,
