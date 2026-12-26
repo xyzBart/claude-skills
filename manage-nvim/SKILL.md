@@ -45,12 +45,7 @@ Near-stock **LazyVim**, customized into a **markdown note-taking** setup.
    icons (custom nerd-font glyphs).
 4. **`lua/plugins/markdownlint.lua` + `markdownlint.yaml`** — disables the
    markdownlint MD013 line-length rule (see log below).
-5. **`lua/plugins/no-neck-pain.lua`** — no-neck-pain.nvim, auto-enabled per tab
-   for markdown, centers text in a `width = 100` column (symmetric left/right
-   padding via empty side buffers), Aerial-aware. Toggle: `<leader>np`. Tune the
-   margin by changing `width`. Auto-enable uses a `vim.t.nnp_done` tab-local flag
-   so reopening markdown buffers in the same tab doesn't re-toggle it off. Note:
-   no-neck-pain is **tab-scoped**, not buffer-scoped.
+_(no-neck-pain markdown padding was tried and then removed — see log/gotcha.)_
 
 ## How the markdown linting works (important gotcha)
 
@@ -100,7 +95,15 @@ cd ~/some/dir && nvim --headless \
 
 To see a change in an already-open buffer: `:w` or `:lua require("lint").try_lint()`.
 
-## no-neck-pain ↔ explorer gotcha
+## no-neck-pain ↔ explorer gotcha (REMOVED — kept as a warning)
+
+**Status: removed on 2026-12-26.** no-neck-pain never coexisted cleanly with
+this setup (snacks explorer + Aerial both open) and kept behaving strangely
+even after the integration fix below. If markdown left/right padding is wanted
+again, don't just re-add no-neck-pain — expect this fight. Consider instead a
+simpler approach (e.g. manual-only toggle, or `zen-mode.nvim` for a focus view).
+Details of why it was hard:
+
 
 - LazyVim's default file explorer (`<leader>e`) is **snacks.nvim**, not neo-tree.
   Its left-docked split filetype is **`snacks_layout_box`** (the visible
@@ -132,6 +135,10 @@ git add -A && git commit -m "<what changed>" && git push origin HEAD
 
 ## Change log
 
+- **2026-12-26** — **Removed no-neck-pain** (deleted `no-neck-pain.lua`, Lazy
+  clean). It kept behaving strangely with the snacks explorer + Aerial open even
+  after the integration fix; user asked to turn it off. Markdown now has no
+  left/right padding. Commit `77173b8`.
 - **2026-12-26** — Fixed no-neck-pain squishing markdown text when the snacks
   explorer is open: registered `snacks_layout_box`/`aerial`/`neo-tree`
   integrations and a rescan-on-explorer-open workaround (async filetype). Width
