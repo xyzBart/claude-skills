@@ -100,6 +100,29 @@ cd ~/some/dir && nvim --headless \
 
 To see a change in an already-open buffer: `:w` or `:lua require("lint").try_lint()`.
 
+## no-neck-pain ↔ explorer gotcha
+
+- LazyVim's default file explorer (`<leader>e`) is **snacks.nvim**, not neo-tree.
+  Its left-docked split filetype is **`snacks_layout_box`** (the visible
+  picker list/input are *floats* on top). no-neck-pain integration keys must
+  match that exact filetype, so `snacks_layout_box = { position = "left" }`.
+- snacks sets that filetype **asynchronously**, so no-neck-pain's native
+  window-open rescan misses the integration → it double-pads and squishes the
+  text to ~35 cols with a weird empty gap between explorer and text. The fix in
+  `no-neck-pain.lua` forces a rescan (disable + re-enable once focus is back on
+  markdown) so the integration applies and the text keeps its width.
+- The snacks explorer is a **persistent sidebar** (toggle with `<leader>e`; it
+  does NOT dismiss on `<Esc>`).
+
+### Debugging layout with a sized pty (no GUI needed)
+
+Headless nvim is stuck at 80 cols. To measure real multi-panel layouts, drive
+nvim through a Python `pty.fork()` with `TIOCSWINSZ` set to e.g. 180x50, a
+background thread **draining** the pty (else nvim blocks on a full buffer),
+`TERM=xterm-256color`, then send keystrokes and have a `:luafile` helper dump
+`nvim_win_get_config`/`_position`/`_width`/filetype per window to a file. The
+working scripts for this live in the session scratchpad; recreate if needed.
+
 ## Commit/push
 
 ```bash
@@ -109,6 +132,10 @@ git add -A && git commit -m "<what changed>" && git push origin HEAD
 
 ## Change log
 
+- **2026-12-26** — Fixed no-neck-pain squishing markdown text when the snacks
+  explorer is open: registered `snacks_layout_box`/`aerial`/`neo-tree`
+  integrations and a rescan-on-explorer-open workaround (async filetype). Width
+  set to 80 (user tweak). Commit `6091a4d`. See the gotcha section above.
 - **2026-12-25** — Added `no-neck-pain.nvim` (v3.0.8) for left/right markdown
   padding: `lua/plugins/no-neck-pain.lua`, auto-on for markdown (per-tab,
   `width = 100`), `<leader>np` toggle, Aerial integration. Committed `9ce9467`.
