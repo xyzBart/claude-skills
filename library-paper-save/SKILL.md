@@ -1,7 +1,7 @@
 ---
 name: library-paper-save
 description: File a downloaded scientific paper PDF into the personal paper library, renamed to the standard pattern and with corrected PDF metadata. Use when asked to save/file/sort a paper (artykuł/publikację) into the library, "add this paper to my library", or after downloading a paper that should be archived.
-version: 1.1.0
+version: 1.2.0
 allowed-tools: Bash, Read, AskUserQuestion, WebFetch, WebSearch
 ---
 
@@ -101,6 +101,15 @@ Prereq (one-time, already done on this machine): Brave →
    - Genuine edge case: some old conference abstracts truly have no DOI — only then
      skip the DOI field, and say so in the report.
 
+   **No DOI (pre-DOI-era journal article)?** Look up a **PMID** instead before
+   giving up on an identifier — common for journals/years that predate DOI
+   assignment (e.g. *Alternative Therapies in Health and Medicine*, mid-1990s):
+   `curl -s "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=<author>%20<key title words>&format=json"`
+   and match on title+journal+year in the results (`pmid`, `doi`, `title`,
+   `journalTitle`, `pubYear`). If Europe PMC's own `doi` field is empty but a
+   `pmid` is found, use the PMID as the identifier in step 6. Only skip both
+   fields (DOI and PMID) when neither resolves.
+
 3. **Pick the category.**
    - Choose the best-fitting existing directory under `~/library/papers/`.
    - **If unsure, ask the user** (AskUserQuestion) which category — and whether a
@@ -130,10 +139,10 @@ Prereq (one-time, already done on this machine): Brave →
    Use `-i` (never clobber an existing file silently); if it exists, tell the user.
 
 6. **Always fix the PDF metadata** with exiftool — set the human title, the full
-   author list (keep diacritics here, UTF-8), the publication date, the DOI, and
-   keywords. Leave `PDF:Creator`/`PDF:Producer` (the authoring application) and the
-   internal `CreationDate`/`ModDate` alone — those record how the file was produced,
-   not the article's publication.
+   author list (keep diacritics here, UTF-8), the publication date, the DOI (or
+   PMID fallback), and keywords. Leave `PDF:Creator`/`PDF:Producer` (the
+   authoring application) and the internal `CreationDate`/`ModDate` alone — those
+   record how the file was produced, not the article's publication.
    ```bash
    F=~/library/papers/<category>/<newname>.pdf
    TITLE="<full human title>"
@@ -154,10 +163,14 @@ Prereq (one-time, already done on this machine): Brave →
    - `-XMP-dc:Date` is the publication date (use issue month, `YYYY-MM`).
    - `-XMP-prism:DOI` is the verified DOI from step 2 (bare, no `doi:`/`https://`
      prefix). This is the canonical DOI field for scholarly PDFs; set it on every
-     file (omit only for the rare abstract with genuinely no DOI).
+     file that has one.
+   - **No DOI (pre-DOI-era paper) but a PMID was found:** omit `-XMP-prism:DOI`
+     and instead set `-XMP-dc:Identifier="PMID:<pmid>"` (e.g. `PMID:9359807`) —
+     this is the library's convention for the identifier slot when DOI isn't
+     available. Only omit both fields entirely if neither DOI nor PMID resolved.
    - Repeat `-XMP-dc:Creator+=` once per author, in order; the first uses `=`,
      the rest use `+=`, so the list has no empty leading entry.
-   - Verify: `exiftool -Title -Author -XMP-dc:Creator -XMP-dc:Date -XMP-prism:DOI -Keywords "$F"`.
+   - Verify: `exiftool -Title -Author -XMP-dc:Creator -XMP-dc:Date -XMP-prism:DOI -XMP-dc:Identifier -Keywords "$F"`.
 
 7. **Report** the final path, filename, chosen category, and the corrected
    title/authors/date.
